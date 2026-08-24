@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Verse Post Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  :root{
+    --ink:#1a1a1a;
+    --paper:#ffffff;
+    --line:#e4e2dd;
+    --muted:#8c887f;
+    --gold:#a8863f;
+    --panel:#faf9f7;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Inter',sans-serif;
+    background:var(--panel);
+    color:var(--ink);
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:28px 16px 60px;
+  }
+  h1{
+    font-family:'EB Garamond', serif;
+    font-weight:600;
+    font-size:26px;
+    letter-spacing:0.02em;
+    margin:0 0 4px;
+  }
+  .sub{
+    color:var(--muted);
+    font-size:13px;
+    margin:0 0 28px;
+    text-align:center;
+  }
+  .layout{
+    display:flex;
+    gap:32px;
+    flex-wrap:wrap;
+    justify-content:center;
+    align-items:flex-start;
+    width:100%;
+    max-width:1320px;
+  }
+
+  /* ---- Controls panel ---- */
+  .panel{
+    width:340px;
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:20px;
+  }
+  .field-label{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color:var(--muted);
+    margin:0 0 8px;
+    display:block;
+  }
+  .toolbar{
+    display:flex;
+    gap:6px;
+    margin-bottom:10px;
+  }
+  .toolbar button{
+    width:34px;
+    height:34px;
+    border:1px solid var(--line);
+    background:var(--paper);
+    border-radius:6px;
+    cursor:pointer;
+    font-size:14px;
+    color:var(--ink);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .toolbar button:hover{ border-color:var(--gold); color:var(--gold); }
+  .toolbar button:active{ background:var(--panel); }
+  .toolbar .clear{ margin-left:auto; font-size:11px; width:auto; padding:0 10px; color:var(--muted); }
+
+  #verseInput{
+    min-height:120px;
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:12px;
+    font-family:'EB Garamond', serif;
+    font-size:19px;
+    line-height:1.45;
+    outline:none;
+    margin-bottom:18px;
+  }
+  #verseInput:focus{ border-color:var(--gold); }
+  #verseInput b, #verseInput strong{ font-weight:600; }
+
+  input[type="text"]{
+    width:100%;
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:10px 12px;
+    font-family:'Inter',sans-serif;
+    font-size:14px;
+    outline:none;
+    margin-bottom:18px;
+  }
+  input[type="text"]:focus{ border-color:var(--gold); }
+
+  select{
+    width:100%;
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:10px 12px;
+    font-family:'Inter',sans-serif;
+    font-size:13px;
+    color:var(--ink);
+    background:var(--paper);
+    margin-bottom:8px;
+  }
+  .hint{
+    font-size:11.5px;
+    color:var(--muted);
+    margin:-4px 0 20px;
+    line-height:1.4;
+  }
+
+  .download-btn{
+    width:100%;
+    padding:13px;
+    background:var(--ink);
+    color:#fff;
+    border:none;
+    border-radius:6px;
+    font-size:14px;
+    font-weight:500;
+    letter-spacing:0.02em;
+    cursor:pointer;
+    font-family:'Inter',sans-serif;
+  }
+  .download-btn:hover{ background:#333; }
+  .new-btn{
+    width:100%;
+    margin-top:8px;
+    padding:11px;
+    background:transparent;
+    color:var(--muted);
+    border:1px solid var(--line);
+    border-radius:6px;
+    font-size:13px;
+    cursor:pointer;
+    font-family:'Inter',sans-serif;
+  }
+  .new-btn:hover{ border-color:var(--gold); color:var(--gold); }
+
+  /* ---- Preview / export card ---- */
+  .preview-wrap{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:10px;
+  }
+  #card{
+    width:480px;
+    height:480px;
+    background:var(--paper);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    padding:64px;
+    position:relative;
+  }
+  #cardVerse{
+    font-family:'EB Garamond', serif;
+    font-size:29px;
+    line-height:1.5;
+    color:var(--ink);
+    font-weight:400;
+    word-break:break-word;
+  }
+  #cardVerse b, #cardVerse strong{ font-weight:600; }
+  .divider{
+    width:34px;
+    height:2px;
+    background:var(--gold);
+    margin:26px 0;
+    flex-shrink:0;
+  }
+  #cardRef{
+    font-family:'Inter',sans-serif;
+    font-size:13px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  #watermark{
+    position:absolute;
+    bottom:22px;
+    right:26px;
+    font-family:'Inter',sans-serif;
+    font-size:11px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:#c7c4bc;
+  }
+  .size-label{
+    font-size:11px;
+    color:var(--muted);
+  }
+  .wm-field{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin:-8px 0 18px;
+  }
+  .wm-field input[type="text"]{ margin-bottom:0; flex:1; }
+  .wm-toggle{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-size:12px;
+    color:var(--muted);
+    white-space:nowrap;
+  }
+
+  /* ---- Caption panel ---- */
+  .caption-panel{
+    width:340px;
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:20px;
+  }
+  .caption-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:8px;
+  }
+  .caption-header .field-label{ margin:0; }
+  .gen-btn{
+    padding:7px 12px;
+    background:var(--ink);
+    color:#fff;
+    border:none;
+    border-radius:6px;
+    font-size:12px;
+    cursor:pointer;
+    font-family:'Inter',sans-serif;
+  }
+  .gen-btn:hover{ background:#333; }
+  .gen-btn:disabled{ background:var(--muted); cursor:default; }
+  #captionText{
+    width:100%;
+    min-height:110px;
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:12px;
+    font-family:'Inter',sans-serif;
+    font-size:13.5px;
+    line-height:1.55;
+    color:var(--ink);
+    outline:none;
+    resize:vertical;
+    margin-bottom:12px;
+  }
+  #captionText:focus{ border-color:var(--gold); }
+  #captionText::placeholder{ color:var(--muted); }
+  .caption-actions{
+    display:flex;
+    gap:8px;
+  }
+  .copy-btn{
+    flex:1;
+    padding:11px;
+    background:transparent;
+    color:var(--ink);
+    border:1px solid var(--line);
+    border-radius:6px;
+    font-size:13px;
+    cursor:pointer;
+    font-family:'Inter',sans-serif;
+  }
+  .copy-btn:hover{ border-color:var(--gold); color:var(--gold); }
+  .caption-status{
+    font-size:11.5px;
+    color:var(--muted);
+    margin-top:8px;
+    min-height:14px;
+  }
+</style>
+</head>
+<body>
+
+<h1>Verse Post Generator</h1>
+<p class="sub">Style the verse, add the reference, download a 1080×1080 square — ready for Instagram, X, or any feed.</p>
+
+<div class="layout">
+
+  <div class="panel">
+    <span class="field-label">Preset (optional)</span>
+    <select id="presetSelect">
+      <option value="">— choose a verse to load —</option>
+    </select>
+
+    <span class="field-label">Verse text</span>
+    <div class="toolbar">
+      <button onclick="applyStyle('bold')" title="Bold"><b>B</b></button>
+      <button onclick="applyStyle('italic')" title="Italic"><i>I</i></button>
+      <button onclick="applyStyle('underline')" title="Underline"><u>U</u></button>
+      <button class="clear" onclick="clearStyle()" title="Clear formatting">clear</button>
+    </div>
+    <div id="verseInput" contenteditable="true">Let there be light.</div>
+    <p class="hint">Select any words above, then click B / I / U to emphasize them.</p>
+
+    <span class="field-label">Reference</span>
+    <input type="text" id="refInput" value="Genesis 1:3" placeholder="e.g. John 3:16">
+
+    <span class="field-label">Watermark</span>
+    <div class="wm-field">
+      <input type="text" id="wmInput" value="Oyori Music">
+      <label class="wm-toggle"><input type="checkbox" id="wmToggle" checked> show</label>
+    </div>
+
+    <button class="download-btn" onclick="downloadCard()">Download PNG</button>
+    <button class="new-btn" onclick="newVerse()">Clear for next verse</button>
+  </div>
+
+  <div class="preview-wrap">
+    <div id="card">
+      <div id="cardVerse">Let there be light.</div>
+      <div class="divider"></div>
+      <div id="cardRef">Genesis 1:3</div>
+      <div id="watermark">Oyori Music</div>
+    </div>
+    <span class="size-label">Preview — exports at 1080 × 1080px</span>
+  </div>
+
+  <div class="caption-panel">
+    <div class="caption-header">
+      <span class="field-label">Caption for the post</span>
+      <button class="gen-btn" id="genBtn" onclick="generateCaption()">Generate</button>
+    </div>
+    <textarea id="captionText" placeholder="Click Generate for a short reflection to go with this verse, or write your own here."></textarea>
+    <div class="caption-actions">
+      <button class="copy-btn" onclick="copyCaption()">Copy caption</button>
+    </div>
+    <p class="caption-status" id="captionStatus"></p>
+  </div>
+
+</div>
+
+<script>
+const verseInput = document.getElementById('verseInput');
+const refInput = document.getElementById('refInput');
+const cardVerse = document.getElementById('cardVerse');
+const cardRef = document.getElementById('cardRef');
+const wmInput = document.getElementById('wmInput');
+const wmToggle = document.getElementById('wmToggle');
+const watermark = document.getElementById('watermark');
+
+function syncPreview(){
+  cardVerse.innerHTML = verseInput.innerHTML;
+  cardRef.textContent = refInput.value || ' ';
+  watermark.textContent = wmInput.value || '';
+  watermark.style.display = wmToggle.checked ? 'block' : 'none';
+}
+verseInput.addEventListener('input', syncPreview);
+refInput.addEventListener('input', syncPreview);
+wmInput.addEventListener('input', syncPreview);
+wmToggle.addEventListener('change', syncPreview);
+
+function applyStyle(cmd){
+  verseInput.focus();
+  document.execCommand(cmd, false, null);
+  syncPreview();
+}
+function clearStyle(){
+  verseInput.focus();
+  document.execCommand('removeFormat', false, null);
+  syncPreview();
+}
+
+function newVerse(){
+  verseInput.innerHTML = '';
+  refInput.value = '';
+  captionText.value = '';
+  captionStatus.textContent = '';
+  verseInput.focus();
+  syncPreview();
+}
+
+function downloadCard(){
+  const card = document.getElementById('card');
+  html2canvas(card, { scale: 2.25, backgroundColor: '#ffffff' }).then(canvas => {
+    const link = document.createElement('a');
+    const refSlug = (refInput.value || 'verse').trim().replace(/[^a-z0-9]+/gi, '-').toLowerCase();
+    link.download = (refSlug || 'verse') + '.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  });
+}
+
+// A short starter list of presets — feel free to just paste your own verses instead.
+const presets = [
+  { ref: "Genesis 1:3", text: "Let there be <b>light</b>." },
+  { ref: "Psalm 23:1", text: "The Lord is my <b>shepherd</b>; I shall not want." },
+  { ref: "Proverbs 3:5", text: "<b>Trust</b> in the Lord with all your heart, and lean not on your own understanding." },
+  { ref: "John 3:16", text: "For God so <b>loved</b> the world that he gave his only begotten Son." },
+  { ref: "Philippians 4:13", text: "I can do all things through Christ who <b>strengthens</b> me." },
+  { ref: "Joshua 1:9", text: "Be <b>strong</b> and of good courage; be not afraid, neither be thou dismayed." },
+  { ref: "Romans 8:28", text: "All things work together for <b>good</b> to them that love God." },
+  { ref: "Isaiah 41:10", text: "Fear not, for I am with thee: be not <b>dismayed</b>; for I am thy God." }
+];
+
+const presetSelect = document.getElementById('presetSelect');
+presets.forEach((p, i) => {
+  const opt = document.createElement('option');
+  opt.value = i;
+  opt.textContent = p.ref;
+  presetSelect.appendChild(opt);
+});
+presetSelect.addEventListener('change', () => {
+  if (presetSelect.value === '') return;
+  const p = presets[presetSelect.value];
+  verseInput.innerHTML = p.text;
+  refInput.value = p.ref;
+  syncPreview();
+  presetSelect.value = '';
+});
+
+syncPreview();
+
+// ---- Caption generation ----
+const captionText = document.getElementById('captionText');
+const genBtn = document.getElementById('genBtn');
+const captionStatus = document.getElementById('captionStatus');
+
+function plainVerse(){
+  const tmp = document.createElement('div');
+  tmp.innerHTML = verseInput.innerHTML;
+  return tmp.textContent.trim();
+}
+
+async function generateCaption(){
+  const verse = plainVerse();
+  const ref = refInput.value.trim();
+  if (!verse){
+    captionStatus.textContent = 'Add a verse first.';
+    return;
+  }
+
+  genBtn.disabled = true;
+  genBtn.textContent = 'Writing…';
+  captionStatus.textContent = '';
+
+  try {
+    const prompt = `Write a short social media caption to accompany a Bible verse graphic posted by "Oyori Music".
+
+Verse: "${verse}" — ${ref || 'reference not given'}
+
+Requirements:
+- 2 to 4 short sentences, warm and reflective, not preachy or clichéd
+- Speaks personally to the reader, plain everyday language
+- End with 4-6 relevant hashtags on their own line (mix of faith and general reach tags, no spaces within a tag)
+- No markdown formatting, no emojis unless it feels natural to include one
+- Output only the caption text, nothing else`;
+
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-6",
+        max_tokens: 1000,
+        messages: [{ role: "user", content: prompt }]
+      })
+    });
+
+    const data = await response.json();
+    const text = (data.content || [])
+      .map(block => block.text || "")
+      .join("")
+      .trim();
+
+    if (text){
+      captionText.value = text;
+    } else {
+      captionStatus.textContent = "Couldn't generate a caption — try again.";
+    }
+  } catch (err){
+    captionStatus.textContent = "Something went wrong — try again.";
+  } finally {
+    genBtn.disabled = false;
+    genBtn.textContent = 'Generate';
+  }
+}
+
+function copyCaption(){
+  if (!captionText.value.trim()){
+    captionStatus.textContent = 'Nothing to copy yet.';
+    return;
+  }
+  navigator.clipboard.writeText(captionText.value).then(() => {
+    captionStatus.textContent = 'Copied to clipboard.';
+    setTimeout(() => { captionStatus.textContent = ''; }, 2000);
+  });
+}
+</script>
+</body>
+</html>
